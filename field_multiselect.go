@@ -422,7 +422,7 @@ func (m *MultiSelect[T]) Update(msg tea.Msg) (Model, tea.Cmd) {
 			m.ensureCursorVisible()
 		case key.Matches(msg, m.keymap.Toggle) && !m.filtering:
 			for i, option := range m.options.val {
-				if option.Key == m.filteredOptions[m.cursor].Key {
+				if option.Key == m.filteredOptions[m.cursor].Key && option.Value == m.filteredOptions[m.cursor].Value {
 					if !m.options.val[m.cursor].selected && m.limit > 0 && m.numSelected() >= m.limit {
 						break
 					}
@@ -445,7 +445,7 @@ func (m *MultiSelect[T]) Update(msg tea.Msg) (Model, tea.Cmd) {
 
 			for i, option := range m.options.val {
 				for j := range m.filteredOptions {
-					if option.Key == m.filteredOptions[j].Key {
+					if option.Key == m.filteredOptions[j].Key && option.Value == m.filteredOptions[j].Value {
 						m.options.val[i].selected = selected
 						m.filteredOptions[j].selected = selected
 						break

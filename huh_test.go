@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -764,6 +765,61 @@ func TestSelectFilteringShowsMatchesAboveTheCursor(t *testing.T) {
 			t.Errorf("filtered list is missing %q, which matches the filter", want)
 		}
 	}
+}
+
+func TestMultiSelectSameLabel(t *testing.T) {
+	newField := func() *MultiSelect[string] {
+		field := NewMultiSelect[string]().Options(
+			NewOption("config.yml", "app/config.yml"),
+			NewOption("config.yml", "db/config.yml"),
+			NewOption("main.go", "main.go"),
+		)
+		f := NewForm(NewGroup(field))
+		f.Update(f.Init())
+		return field
+	}
+
+	t.Run("toggle", func(t *testing.T) {
+		field := newField()
+
+		field.Update(keypress('j'))
+		field.Update(keypress('x'))
+		if got, want := field.GetValue().([]string), []string{"db/config.yml"}; !slices.Equal(got, want) {
+			t.Fatalf("value after selecting the second option = %q, want %q", got, want)
+		}
+
+		field.Update(keypress('k'))
+		field.Update(keypress('x'))
+		field.Update(keypress('j'))
+		field.Update(keypress('x'))
+		if got, want := field.GetValue().([]string), []string{"app/config.yml"}; !slices.Equal(got, want) {
+			t.Fatalf("value after clearing the second option = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("toggle with limit", func(t *testing.T) {
+		field := newField().Limit(1)
+
+		field.Update(keypress('x'))
+		if got, want := field.GetValue().([]string), []string{"app/config.yml"}; !slices.Equal(got, want) {
+			t.Fatalf("value = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("select all with filter", func(t *testing.T) {
+		field := newField()
+
+		field.Update(keypress('/'))
+		field.Update(keypress('c'))
+		field.Update(codeKeypress(tea.KeyEnter))
+		field.Update(tea.KeyPressMsg{Code: 'a', Mod: tea.ModCtrl})
+		if got, want := field.GetValue().([]string), []string{"app/config.yml", "db/config.yml"}; !slices.Equal(got, want) {
+			t.Fatalf("value = %q, want %q", got, want)
+		}
+		if got := strings.Count(ansi.Strip(field.View()), "✓"); got != 2 {
+			t.Fatalf("options drawn as selected = %d, want 2\n%s", got, field.View())
+		}
+	})
 }
 
 func TestSelectPageNavigation(t *testing.T) {
