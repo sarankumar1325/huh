@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -382,6 +383,28 @@ func TestText(t *testing.T) {
 
 	if field.GetValue() != text {
 		t.Error("Expected field value to be " + text)
+	}
+}
+
+func TestTextEditorReplacesDefaultArgs(t *testing.T) {
+	t.Setenv("EDITOR", "code --wait")
+
+	for _, tc := range []struct {
+		name   string
+		editor []string
+		cmd    string
+		args   []string
+	}{
+		{"default", nil, "code", []string{"--wait"}},
+		{"command only", []string{"nano"}, "nano", nil},
+		{"command with args", []string{"vim", "-n"}, "vim", []string{"-n"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			field := NewText().Editor(tc.editor...)
+			if field.editorCmd != tc.cmd || !slices.Equal(field.editorArgs, tc.args) {
+				t.Errorf("editor = %q %q, want %q %q", field.editorCmd, field.editorArgs, tc.cmd, tc.args)
+			}
+		})
 	}
 }
 

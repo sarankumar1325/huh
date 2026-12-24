@@ -211,8 +211,6 @@ func getEditor() (string, []string) {
 func (t *Text) Editor(editor ...string) *Text {
 	if len(editor) > 0 {
 		t.editorCmd = editor[0]
-	}
-	if len(editor) > 1 {
 		t.editorArgs = editor[1:]
 	}
 	return t
